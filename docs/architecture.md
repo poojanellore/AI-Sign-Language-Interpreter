@@ -7,7 +7,9 @@
    the frame and returns up to one hand with 21 landmarks.
 3. `src/drawer.py` draws the hand skeleton on the frame.
 4. `src/utils.py::landmarks_to_features` flattens the 21 landmarks into 63
-   numbers: x, y, z for each point.
+   numbers (x, y, z for each point) and normalizes them: subtract the wrist
+   (landmark 0), then divide by the largest x/y distance from the wrist.
+   Training applies the same `normalize_features` function when loading CSVs.
 5. `src/predictor.py::SignPredictor` loads `models/sign_model.pkl` and
    returns `(letter, confidence)` from `predict_proba`. It returns
    `(None, confidence)` when the best probability is below the confidence
@@ -35,15 +37,24 @@ x,y,z
 ```
 
 The 21 rows are in MediaPipe landmark order (wrist to fingertips). Flattened,
-each sample has 63 features. Existing A-E data uses this format.
+each sample has 63 features. Values are raw MediaPipe coordinates. Existing
+A-E data and the imported public samples (`data/<LABEL>/external_<n>.csv`)
+use this format.
+
+`data/external/` holds the raw Kaggle CSV
+(`asl_landmarks_final.csv`, Apache 2.0, from
+https://www.kaggle.com/datasets/jaisuryaprabu/sign-language-landmarks) and is
+ignored by git. `scripts/import_asl_landmarks.py` converts its A-Z rows into
+per-sample CSVs and skips the `space` and `del` rows.
 
 ## Training
 
-`train.py` loads every `.csv` under `data/<LABEL>/`, keeps only samples with
-exactly 63 numeric values, prints per-label counts and missing letters, runs
-a small stratified cross-validation check when possible, then fits a
-`RandomForestClassifier` (100 trees, random state 42) on all valid samples
-and saves it to `models/sign_model.pkl`.
+`train.py` loads every `.csv` under letter folders `data/<LABEL>/` (it skips
+other folders such as `data/external/`), keeps only samples with exactly 63
+numeric values, applies `normalize_features`, prints per-label counts and
+missing letters, runs a small stratified cross-validation check when
+possible, then fits a `RandomForestClassifier` (100 trees, random state 42)
+on all valid samples and saves it to `models/sign_model.pkl`.
 
 Training works with any subset of labels. Labels with only a few samples get
 a warning, and the cross-validation check is skipped when there are fewer

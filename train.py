@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
-from src.utils import FEATURES_PER_SAMPLE, LETTERS
+from src.utils import FEATURES_PER_SAMPLE, LETTERS, normalize_features
 
 
 DATA_PATH = "data"
@@ -33,7 +33,8 @@ def load_sample(file_path):
     if len(landmarks) != FEATURES_PER_SAMPLE:
         return None
 
-    return landmarks
+    # Same transform as live prediction in app.py
+    return normalize_features(landmarks)
 
 
 def load_dataset(data_path=DATA_PATH):
@@ -52,6 +53,10 @@ def load_dataset(data_path=DATA_PATH):
             continue
 
         label = label.upper()
+
+        # Skip non-letter folders such as data/external (raw downloads).
+        if label not in LETTERS:
+            continue
 
         for file in sorted(os.listdir(label_folder)):
 

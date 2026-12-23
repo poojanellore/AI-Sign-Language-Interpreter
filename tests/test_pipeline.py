@@ -21,10 +21,11 @@ def make_hand(letter_index):
     points = []
 
     for index in range(21):
+        # Shape depends on the letter; wrist position and size vary a little.
         points.append(FakePoint(
-            letter_index * 0.01 + index * 0.01,
-            0.1 + index * 0.02,
-            -0.001 * index + letter_index * 0.001,
+            letter_index * 0.01 + index * (0.005 + 0.002 * letter_index),
+            0.1 + index * (0.01 + 0.001 * letter_index),
+            -0.001 * index * (1 + letter_index * 0.05),
         ))
 
     return points
